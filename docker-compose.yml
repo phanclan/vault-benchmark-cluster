@@ -1,0 +1,212 @@
+services:
+  # Vault Node 1 (Leader) - Community Edition (default)
+  vault-1:
+    image: hashicorp/vault-enterprise:latest
+    container_name: vault-1
+    hostname: vault-1
+    networks:
+      - vault-network
+    ports:
+      - "8200:8200"  # API port for external access
+    volumes:
+      - ./config/vault-1.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-1:/vault/data
+    environment:
+      VAULT_ADDR: "http://0.0.0.0:8200"
+      VAULT_DISABLE_MLOCK: "true"
+      VAULT_LICENSE_PATH: "/vault/config/license.hclic"
+    cap_add:
+      - IPC_LOCK
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    command: ["server"]
+
+  # Vault Node 2 - Community Edition (default)
+  vault-2:
+    image: hashicorp/vault-enterprise:latest
+    container_name: vault-2
+    hostname: vault-2
+    networks:
+      - vault-network
+    ports:
+      - "8201:8200"  # Alternative access port
+    volumes:
+      - ./config/vault-2.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-2:/vault/data
+    environment:
+      VAULT_ADDR: "http://0.0.0.0:8200"
+      VAULT_DISABLE_MLOCK: "true"
+      VAULT_LICENSE_PATH: "/vault/config/license.hclic"
+    cap_add:
+      - IPC_LOCK
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    command: ["server"]
+    depends_on:
+      - vault-1
+
+  # Vault Node 3 - Community Edition (default)
+  vault-3:
+    image: hashicorp/vault-enterprise:latest
+    container_name: vault-3
+    hostname: vault-3
+    networks:
+      - vault-network
+    ports:
+      - "8202:8200"  # Alternative access port
+    volumes:
+      - ./config/vault-3.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-3:/vault/data
+    environment:
+      VAULT_ADDR: "http://0.0.0.0:8200"
+      VAULT_DISABLE_MLOCK: "true"
+      VAULT_LICENSE_PATH: "/vault/config/license.hclic"
+    cap_add:
+      - IPC_LOCK
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    command: ["server"]
+    depends_on:
+      - vault-1
+
+  # Vault Node 4 - Enterprise Edition (additional scaling)
+  vault-4:
+    image: hashicorp/vault-enterprise:latest
+    container_name: vault-4
+    hostname: vault-4
+    networks:
+      - vault-network
+    ports:
+      - "8203:8200"  # Alternative access port
+    volumes:
+      - ./config/vault-4.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-4:/vault/data
+    environment:
+      VAULT_ADDR: "http://0.0.0.0:8200"
+      VAULT_DISABLE_MLOCK: "true"
+      VAULT_LICENSE_PATH: "/vault/config/license.hclic"
+    cap_add:
+      - IPC_LOCK
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    command: ["server"]
+    depends_on:
+      - vault-1
+
+  # Vault Node 5 - Enterprise Edition (additional scaling)
+  vault-5:
+    image: hashicorp/vault-enterprise:latest
+    container_name: vault-5
+    hostname: vault-5
+    networks:
+      - vault-network
+    ports:
+      - "8204:8200"  # Alternative access port
+    volumes:
+      - ./config/vault-5.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-5:/vault/data
+    environment:
+      VAULT_ADDR: "http://0.0.0.0:8200"
+      VAULT_DISABLE_MLOCK: "true"
+      VAULT_LICENSE_PATH: "/vault/config/license.hclic"
+    cap_add:
+      - IPC_LOCK
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+    command: ["server"]
+    depends_on:
+      - vault-1
+
+  # HAProxy Load Balancer
+  haproxy:
+    image: haproxy:2.8-alpine
+    container_name: vault-lb
+    hostname: vault-lb
+    networks:
+      - vault-network
+    ports:
+      - "8090:8080"  # Load balancer stats (changed to avoid conflict)
+      - "8100:8100"  # Load balanced Vault access
+    volumes:
+      - ./config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 2G
+    depends_on:
+      - vault-1
+      - vault-2
+      - vault-3
+
+  # Vault Benchmark Client
+  vault-benchmark:
+    image: hashicorp/vault-benchmark:latest
+    container_name: vault-benchmark
+    networks:
+      - vault-network
+    volumes:
+      - ./config/vault-benchmark.hcl:/vault-benchmark.hcl:ro
+    environment:
+      VAULT_ADDR: "${VAULT_ADDR:-http://vault-lb:8100}"
+      VAULT_TOKEN: "${VAULT_TOKEN}"
+      DURATION: "${DURATION:-60s}"
+      WORKERS: "${WORKERS:-100}"
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 2G
+    profiles:
+      - benchmark  # Only start when explicitly requested
+    command: ["vault-benchmark", "run", "-config=/vault-benchmark.hcl"]
+    depends_on:
+      - haproxy
+
+  # Vault Benchmark Client 2 - Parallel Testing
+  vault-benchmark-2:
+    image: hashicorp/vault-benchmark:latest
+    container_name: vault-benchmark-2
+    networks:
+      - vault-network
+    volumes:
+      - ./config/vault-benchmark-2.hcl:/vault-benchmark.hcl:ro
+    environment:
+      VAULT_ADDR: "${VAULT_ADDR:-http://vault-lb:8100}"
+      VAULT_TOKEN: "${VAULT_TOKEN}"
+      DURATION: "${DURATION:-60s}"
+      WORKERS: "${WORKERS:-100}"
+    deploy:
+      resources:
+        limits:
+          cpus: '3.0'
+          memory: 2G
+    profiles:
+      - benchmark  # Only start when explicitly requested
+    command: ["vault-benchmark", "run", "-config=/vault-benchmark.hcl"]
+    depends_on:
+      - haproxy
+
+networks:
+  vault-network:
+    driver: bridge

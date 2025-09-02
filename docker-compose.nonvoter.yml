@@ -1,0 +1,35 @@
+services:
+  # Override vault-1 to use bootstrap config
+  vault-1:
+    volumes:
+      - ./config/vault-1-bootstrap.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-1:/vault/data
+
+  # Override vault-2 to use non-voter config  
+  vault-2:
+    volumes:
+      - ./config/vault-2-nonvoter.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-2:/vault/data
+
+  # Override vault-3 to use non-voter config
+  vault-3:
+    volumes:
+      - ./config/vault-3-nonvoter.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-3:/vault/data
+
+  # Override vault-4 to use non-voter config
+  vault-4:
+    volumes:
+      - ./config/vault-4-nonvoter.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-4:/vault/data
+
+  # Override vault-5 to use non-voter config
+  vault-5:
+    volumes:
+      - ./config/vault-5-nonvoter.hcl:/vault/config/vault.hcl:ro
+      - ./config/vault_2034-11-21.hclic:/vault/config/license.hclic:ro
+      - ./data/vault-5:/vault/data

@@ -1,0 +1,46 @@
+# Sensitive Files - DO NOT COMMIT
+vault-credentials.txt
+*.hclic
+*.pem
+*.key
+*.crt
+*.p12
+*.env
+*.token
+*secret*
+
+# Vault Data Directories
+data/
+logs/
+
+# Generated/Runtime Config Files
+config/haproxy.cfg
+
+# Docker/Runtime Files
+.env.local
+docker-compose.override.yml
+
+# Temporary Files
+*.tmp
+*.log
+*.pid
+*.swp
+*.swo
+*~
+*.bak
+*.backup
+*.orig
+
+# IDE/Editor Files
+.vscode/
+.idea/
+*.iml
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
